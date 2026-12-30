@@ -116,15 +116,20 @@ export function activate(context: ExtensionContext) {
 			window.showErrorMessage("The mailgun config file is not valid JSON");
 			return;
 		}
-		console.log(`configJson ${JSON.stringify(configJson)} `);
-		let mailgun 	= new MailgunUtil(  configJson.DOMAIN,  configJson.API_KEY );
-		let response    = await mailgun.uploadTemplate( content, templateName );
-		console.log(`response ${response} | ${JSON.stringify(response)}`);
-		//window.showInformationMessage(`Mailgun Upload done! ${JSON.stringify(response)}`);
-		if(response.status == 200){
-			window.showInformationMessage(`Mailgun Upload done! ${JSON.stringify(response)}`);
-		}else{
-			window.showErrorMessage(`Mailgun Upload error ${JSON.stringify(response)}`);
+		const domain = configJson.DOMAIN || configJson.MAILGUN_DOMAIN;
+		const apiKey = configJson.API_KEY;
+		if (!domain || !apiKey) {
+			window.showErrorMessage("The mailgun config file must define API_KEY and DOMAIN");
+			return;
+		}
+		const mailgun = new MailgunUtil(domain, apiKey);
+		const response = await mailgun.uploadTemplate(content, templateName);
+		console.log(`Mailgun upload status=${response.status}`);
+		if (response.status >= 200 && response.status < 300) {
+			window.showInformationMessage(`Mailgun Upload done! ${JSON.stringify(response.data)}`);
+		} else {
+			const detail = response.data !== undefined ? JSON.stringify(response.data) : response.message;
+			window.showErrorMessage(`Mailgun Upload error (${response.status}): ${detail}`);
 		}
 	});
 	/// Added the upload template command
